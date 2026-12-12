@@ -4,5 +4,8 @@
 EditorBuildSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 2
-  m_Scenes: []
+  m_Scenes:
+  - enabled: 1
+    path: Assets/Scenes/PrismFoundry.unity
+    guid: 6f08861953565434abe2c79c1b8b51c4
   m_configObjects: {}

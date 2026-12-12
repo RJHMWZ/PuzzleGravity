@@ -1,0 +1,1 @@
+Captured browser responses for analysis. Not guaranteed complete or playable offline. Check manifest.json for iframe URLs and missing bodies. HAR and responses may retain identifiers or other sensitive content; review before sharing. Do not publish third-party code or assets without permission.

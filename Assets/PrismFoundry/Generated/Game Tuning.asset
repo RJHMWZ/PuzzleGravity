@@ -1,0 +1,116 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 21645fecdd7f73741bd12641868fa84b, type: 3}
+  m_Name: Game Tuning
+  m_EditorClassIdentifier: 
+  shapes:
+  - name: Fork
+    piece: {fileID: 4300000, guid: 0c19eb34f00ea2b4f95d6afe61aa8099, type: 2}
+    gate: {fileID: 4300000, guid: 7b5d24c227475fc41a461e9f8a2c4621, type: 2}
+    symmetryPeriod: 4
+    weight: 1
+  - name: Kite
+    piece: {fileID: 4300000, guid: 2be4e4d24b920be42844de4042671bee, type: 2}
+    gate: {fileID: 4300000, guid: 34edf2a2086c7a440bf588ac4f13ecea, type: 2}
+    symmetryPeriod: 4
+    weight: 1
+  - name: Step
+    piece: {fileID: 4300000, guid: 85cab27d20cb40d409118bd37042929d, type: 2}
+    gate: {fileID: 4300000, guid: c988b454be1916b4d98e3ff0893bb147, type: 2}
+    symmetryPeriod: 4
+    weight: 1
+  - name: Bolt
+    piece: {fileID: 4300000, guid: cf00787b1f376ae4fa47252c4070f6bf, type: 2}
+    gate: {fileID: 4300000, guid: f00d6e3f420a68f44a1f486a5b0cf212, type: 2}
+    symmetryPeriod: 2
+    weight: 1
+  - name: Hook
+    piece: {fileID: 4300000, guid: 5cc36b040e2f00f42bc2d192bf98793f, type: 2}
+    gate: {fileID: 4300000, guid: b8c966c880db48148a7d9f18d0818aea, type: 2}
+    symmetryPeriod: 4
+    weight: 1
+  - name: Anchor
+    piece: {fileID: 4300000, guid: 4b5c9e126f952a64a840cb3b63c874f1, type: 2}
+    gate: {fileID: 4300000, guid: 240d49cc0c1ef7c4f9a7a178fec9b508, type: 2}
+    symmetryPeriod: 4
+    weight: 1
+  - name: Arrow
+    piece: {fileID: 4300000, guid: e12660bafd91289489075ae26c0190e9, type: 2}
+    gate: {fileID: 4300000, guid: b1feda378837bc94da2771539ba7c494, type: 2}
+    symmetryPeriod: 4
+    weight: 1
+  - name: Wave
+    piece: {fileID: 4300000, guid: 17e83a03beb391c498b64a534864309e, type: 2}
+    gate: {fileID: 4300000, guid: 5969e87944fb7ee4cb8cf35ba9466d54, type: 2}
+    symmetryPeriod: 4
+    weight: 1
+  - name: Bridge
+    piece: {fileID: 4300000, guid: a6aa289e2ebc1874e864fd155b2a2ec6, type: 2}
+    gate: {fileID: 4300000, guid: 878f0e39ba4b86a419108372ffc2a1df, type: 2}
+    symmetryPeriod: 4
+    weight: 1
+  - name: Pennant
+    piece: {fileID: 4300000, guid: 66ed5a65bb128d34d882c0e26c4fb505, type: 2}
+    gate: {fileID: 4300000, guid: 163cc740c90073b4bb344b8bc50b16d3, type: 2}
+    symmetryPeriod: 4
+    weight: 1
+  palette:
+  - {r: 1, g: 0.60784316, b: 0.2627451, a: 1}
+  - {r: 0.16470589, g: 0.8980392, b: 0.76862746, a: 1}
+  - {r: 1, g: 0.36078432, b: 0.50980395, a: 1}
+  - {r: 0.68235296, g: 0.5019608, b: 1, a: 1}
+  - {r: 1, g: 0.8352941, b: 0.25490198, a: 1}
+  - {r: 0.23529412, g: 0.75686276, b: 1, a: 1}
+  gatesPerLevel: 6
+  firstDropSeconds: 4.2
+  dropSeconds: 2.55
+  fastestDropSeconds: 0.94
+  dropsToMaximumSpeed: 46
+  speedCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  turnDegreesPerSecond: 610
+  minimumTurnTime: 0.115
+  clearTime: 0.52
+  failTime: 0.45
+  gatePoints: 10
+  perfectBonus: 5
+  maxChain: 5
+  sparkCount: 32
+  cameraShake: 0.04
+  cameraZoom: 1.35
+  soundVolume: 0.55
+  turnSound: {fileID: 8300000, guid: 868ebb7e69096154d919e633cf299aa3, type: 3}
+  landingSound: {fileID: 8300000, guid: 529020c10b4b7c541aed8364ef9bea1d, type: 3}
+  clearSound: {fileID: 8300000, guid: 7e8e4bb119464794c92bcd0051a1120e, type: 3}
+  failSound: {fileID: 8300000, guid: d7478b8adbd0d1a4c9bf873df330276d, type: 3}

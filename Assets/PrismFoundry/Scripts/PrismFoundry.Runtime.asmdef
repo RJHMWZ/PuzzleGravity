@@ -1,0 +1,7 @@
+{
+    "name": "PrismFoundry.Runtime",
+    "rootNamespace": "PrismFoundry",
+    "references": [
+        "UnityEngine.UI"
+    ]
+}
