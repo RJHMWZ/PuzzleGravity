@@ -1,1 +1,0 @@
-"use strict";(globalThis.__LOADABLE_LOADED_CHUNKS__||=[]).push([[36],{w4(t,e,a){a.r(e),a.d(e,{default:()=>o});var l=a("a"),r=a("r");let o=a("A").default.forwardRef(({children:t,active:e,ariaLabel:a,onClick:o},s)=>(0,l.Y)("button",{type:"button","aria-label":a,className:(0,r.A)("buttonReset","ISNkoGzvHMpAT5gN",{OnLVUSJJCJ8H900S:e}),onClick:o,ref:s,children:t}))}}]);

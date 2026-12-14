@@ -403,12 +403,13 @@ namespace PrismFoundry
             if (Input.GetKeyDown(KeyCode.Alpha3)) Shield();
             if (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return)) PrimaryAction();
             if (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.P)) TogglePause();
+            if (!CanRotate && (paused || phase != Phase.Passing)) return;
             int axis = (Input.GetKey(KeyCode.RightArrow) || Input.GetKey(KeyCode.D) ? 1 : 0)
                      - (Input.GetKey(KeyCode.LeftArrow) || Input.GetKey(KeyCode.A) ? 1 : 0);
-            if (!CanRotate && (paused || phase != Phase.Passing)) return;
-            if (Input.touchCount > 0)
+            int touchCount = Input.touchCount;
+            if (touchCount > 0)
             {
-                for (int i = 0; i < Input.touchCount; i++)
+                for (int i = 0; i < touchCount; i++)
                 {
                     Touch touch = Input.GetTouch(i);
                     if (touch.phase == TouchPhase.Began) BeginGesture(touch.fingerId, touch.position);

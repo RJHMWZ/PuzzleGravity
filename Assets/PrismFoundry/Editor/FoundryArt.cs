@@ -27,40 +27,6 @@ namespace PrismFoundry.Editor
             return material;
         }
 
-        public static Mesh Annulus(string name, float inner, float outer, float start, float arc, int divisions)
-        {
-            string path = $"{Generated}/{name}.asset";
-            Mesh existing = AssetDatabase.LoadAssetAtPath<Mesh>(path);
-            if (existing)
-                return existing;
-
-            var vertices = new Vector3[(divisions + 1) * 2];
-            var normals = new Vector3[vertices.Length];
-            var triangles = new int[divisions * 6];
-            for (int i = 0; i <= divisions; i++)
-            {
-                float angle = Mathf.Deg2Rad * (start + arc * i / divisions);
-                Vector3 radial = new Vector3(Mathf.Sin(angle), 0f, Mathf.Cos(angle));
-                int index = i * 2;
-                vertices[index] = radial * inner;
-                vertices[index + 1] = radial * outer;
-                normals[index] = normals[index + 1] = Vector3.up;
-                if (i == divisions)
-                    continue;
-                int j = i * 6;
-                triangles[j] = index;
-                triangles[j + 1] = index + 1;
-                triangles[j + 2] = index + 3;
-                triangles[j + 3] = index;
-                triangles[j + 4] = index + 3;
-                triangles[j + 5] = index + 2;
-            }
-
-            var mesh = new Mesh { name = name, vertices = vertices, normals = normals, triangles = triangles };
-            AssetDatabase.CreateAsset(mesh, path);
-            return mesh;
-        }
-
         public static Sprite Panel(bool inset)
         {
             string path = $"{Generated}/{(inset ? "Inlaid Button" : "Rounded Panel")}.png";

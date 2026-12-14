@@ -196,6 +196,7 @@ namespace PrismFoundry
             string next = last ? "All worlds cleared" : "Next   " + FoundryJourney.Title(number + 1);
             ShowOverlay(last ? "Journey complete" : $"Level {number:D2} clear",
                 $"{perfect}/{target} perfect    ·    {next}", last ? "REPLAY LEVELS" : "NEXT LEVEL");
+            PositionMedals();
             medals.gameObject.SetActive(true);
             Stars(medals,stars);
             awardTime = 0f;
@@ -312,14 +313,10 @@ namespace PrismFoundry
         {
             ApplySafeArea();
             if (!safeArea.gameObject.activeSelf) return;
-            if (medals.gameObject.activeInHierarchy)
+            if (awardTime < .6f && medals.gameObject.activeInHierarchy)
             {
-                medals.anchoredPosition = new Vector2(0f,safeArea.rect.height * .57f - 211f);
-                if (awardTime < .6f)
-                {
-                    awardTime += dt;
-                    AnimateStars();
-                }
+                awardTime += dt;
+                AnimateStars();
             }
             if (overlay.gameObject.activeSelf && overlay.alpha < 1f)
             {
@@ -349,6 +346,9 @@ namespace PrismFoundry
             }
         }
 
+        private void PositionMedals() =>
+            medals.anchoredPosition = new Vector2(0f,safeArea.rect.height * .57f - 211f);
+
         private void ApplySafeArea()
         {
             Rect area = Screen.safeArea;
@@ -364,6 +364,7 @@ namespace PrismFoundry
             safeArea.anchorMin = new Vector2(area.xMin / width, area.yMin / height);
             safeArea.anchorMax = new Vector2(area.xMax / width, area.yMax / height);
             safeArea.offsetMin = safeArea.offsetMax = Vector2.zero;
+            PositionMedals();
         }
     }
 }
