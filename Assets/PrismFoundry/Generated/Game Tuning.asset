@@ -17,51 +17,133 @@ MonoBehaviour:
     piece: {fileID: 4300000, guid: 0c19eb34f00ea2b4f95d6afe61aa8099, type: 2}
     gate: {fileID: 4300000, guid: 7b5d24c227475fc41a461e9f8a2c4621, type: 2}
     symmetryPeriod: 4
+    radialOrder: 0
+    weight: 1
+  - name: Cross
+    piece: {fileID: 4300000, guid: b704a4a61835d7f4e959fe01a8846152, type: 2}
+    gate: {fileID: 4300000, guid: da939d0c45417fe478033f0196a1ee27, type: 2}
+    symmetryPeriod: 1
+    radialOrder: 0
+    weight: 1
+  - name: Twins
+    piece: {fileID: 4300000, guid: 1f7f012a2f53c8d4389e7070ef3b6d19, type: 2}
+    gate: {fileID: 4300000, guid: 6eb7a54d245687e4089e0f7d9c75bf43, type: 2}
+    symmetryPeriod: 2
+    radialOrder: 0
+    weight: 1
+  - name: Four Corners
+    piece: {fileID: 4300000, guid: badff46398444e544aef262b32a431d3, type: 2}
+    gate: {fileID: 4300000, guid: 3f22094a9c04e9946ba90934d886cd6a, type: 2}
+    symmetryPeriod: 1
+    radialOrder: 0
     weight: 1
   - name: Kite
     piece: {fileID: 4300000, guid: 2be4e4d24b920be42844de4042671bee, type: 2}
     gate: {fileID: 4300000, guid: 34edf2a2086c7a440bf588ac4f13ecea, type: 2}
     symmetryPeriod: 4
+    radialOrder: 0
     weight: 1
   - name: Step
     piece: {fileID: 4300000, guid: 85cab27d20cb40d409118bd37042929d, type: 2}
     gate: {fileID: 4300000, guid: c988b454be1916b4d98e3ff0893bb147, type: 2}
     symmetryPeriod: 4
+    radialOrder: 0
     weight: 1
   - name: Bolt
     piece: {fileID: 4300000, guid: cf00787b1f376ae4fa47252c4070f6bf, type: 2}
     gate: {fileID: 4300000, guid: f00d6e3f420a68f44a1f486a5b0cf212, type: 2}
     symmetryPeriod: 2
+    radialOrder: 0
     weight: 1
   - name: Hook
     piece: {fileID: 4300000, guid: 5cc36b040e2f00f42bc2d192bf98793f, type: 2}
     gate: {fileID: 4300000, guid: b8c966c880db48148a7d9f18d0818aea, type: 2}
     symmetryPeriod: 4
+    radialOrder: 0
     weight: 1
   - name: Anchor
     piece: {fileID: 4300000, guid: 4b5c9e126f952a64a840cb3b63c874f1, type: 2}
     gate: {fileID: 4300000, guid: 240d49cc0c1ef7c4f9a7a178fec9b508, type: 2}
     symmetryPeriod: 4
+    radialOrder: 0
     weight: 1
   - name: Arrow
     piece: {fileID: 4300000, guid: e12660bafd91289489075ae26c0190e9, type: 2}
     gate: {fileID: 4300000, guid: b1feda378837bc94da2771539ba7c494, type: 2}
     symmetryPeriod: 4
+    radialOrder: 0
     weight: 1
   - name: Wave
     piece: {fileID: 4300000, guid: 17e83a03beb391c498b64a534864309e, type: 2}
     gate: {fileID: 4300000, guid: 5969e87944fb7ee4cb8cf35ba9466d54, type: 2}
     symmetryPeriod: 4
+    radialOrder: 0
     weight: 1
   - name: Bridge
     piece: {fileID: 4300000, guid: a6aa289e2ebc1874e864fd155b2a2ec6, type: 2}
     gate: {fileID: 4300000, guid: 878f0e39ba4b86a419108372ffc2a1df, type: 2}
     symmetryPeriod: 4
+    radialOrder: 0
     weight: 1
   - name: Pennant
     piece: {fileID: 4300000, guid: 66ed5a65bb128d34d882c0e26c4fb505, type: 2}
     gate: {fileID: 4300000, guid: 163cc740c90073b4bb344b8bc50b16d3, type: 2}
     symmetryPeriod: 4
+    radialOrder: 0
+    weight: 1
+  - name: Starlight
+    piece: {fileID: 4300000, guid: 36660ebf88f0ba3449fdb04be269bac8, type: 2}
+    gate: {fileID: 4300000, guid: f708aa8fb2d1f9c45b17026ff0b3049f, type: 2}
+    symmetryPeriod: 4
+    radialOrder: 5
+    weight: 1
+  - name: Clover
+    piece: {fileID: 4300000, guid: 36aa1b440f1daa54a809c6062188d256, type: 2}
+    gate: {fileID: 4300000, guid: 61c131f43ef4b27489fce9c700c50536, type: 2}
+    symmetryPeriod: 4
+    radialOrder: 3
+    weight: 1
+  - name: Turbine
+    piece: {fileID: 4300000, guid: aa942d4628ac5694ea39f9c6fbd27a8b, type: 2}
+    gate: {fileID: 4300000, guid: d7dc28d2ef882464791ef76cefa2b094, type: 2}
+    symmetryPeriod: 4
+    radialOrder: 4
+    weight: 1
+  - name: Comet
+    piece: {fileID: 4300000, guid: b911c2c67766ef84fa676c90000b52fc, type: 2}
+    gate: {fileID: 4300000, guid: 772daf19438959d409556e2504c10f4f, type: 2}
+    symmetryPeriod: 4
+    radialOrder: 1
+    weight: 1
+  - name: Dahlia
+    piece: {fileID: 4300000, guid: 1e16173f755efe545b142c506cd6c030, type: 2}
+    gate: {fileID: 4300000, guid: 360139b1e6f436f4fba7057a4b1ca393, type: 2}
+    symmetryPeriod: 4
+    radialOrder: 6
+    weight: 1
+  - name: Gem
+    piece: {fileID: 4300000, guid: eef979785192bf94ab1eaaaf15552647, type: 2}
+    gate: {fileID: 4300000, guid: be4d873d75ebd15498af6e69a60e3c55, type: 2}
+    symmetryPeriod: 4
+    radialOrder: 2
+    weight: 1
+  - name: Saw
+    piece: {fileID: 4300000, guid: 7508e5434fb6ac545a481abd33418245, type: 2}
+    gate: {fileID: 4300000, guid: bd2dac61282b97e43880392aab1cb134, type: 2}
+    symmetryPeriod: 4
+    radialOrder: 5
+    weight: 1
+  - name: Butterfly
+    piece: {fileID: 4300000, guid: d3ed749f89c301c4f902bed84abb203f, type: 2}
+    gate: {fileID: 4300000, guid: 6d6b7a11abce2d24faa025eb21600d7f, type: 2}
+    symmetryPeriod: 4
+    radialOrder: 2
+    weight: 1
+  - name: Delta
+    piece: {fileID: 4300000, guid: c99ef113805eb6941ad39590b0841081, type: 2}
+    gate: {fileID: 4300000, guid: 44229064e28412b41b7c62886f89d6ca, type: 2}
+    symmetryPeriod: 4
+    radialOrder: 3
     weight: 1
   palette:
   - {r: 1, g: 0.60784316, b: 0.2627451, a: 1}
@@ -70,11 +152,17 @@ MonoBehaviour:
   - {r: 0.68235296, g: 0.5019608, b: 1, a: 1}
   - {r: 1, g: 0.8352941, b: 0.25490198, a: 1}
   - {r: 0.23529412, g: 0.75686276, b: 1, a: 1}
-  gatesPerLevel: 6
-  firstDropSeconds: 4.2
-  dropSeconds: 2.55
+  firstLevelGates: 5
+  gatesPerLevel: 10
+  freezeSeconds: 4
+  effectIntensity: 0.84
+  changeSkyOnPerfect: 1
+  skyTransitionSeconds: 0.52
+  skyRimIntensity: 0.82
+  firstDropSeconds: 2.2
+  dropSeconds: 1.67
   fastestDropSeconds: 0.94
-  dropsToMaximumSpeed: 46
+  dropsToMaximumSpeed: 107
   speedCurve:
     serializedVersion: 2
     m_Curve:
@@ -99,10 +187,14 @@ MonoBehaviour:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
-  turnDegreesPerSecond: 610
-  minimumTurnTime: 0.115
-  clearTime: 0.52
+  clearTime: 0.12
   failTime: 0.45
+  dragDegreesPerWidth: 360
+  keyboardStartSpeed: 180
+  keyboardMaxSpeed: 360
+  keyboardAcceleration: 10
+  fitTolerance: 7
+  correctionSeconds: 2
   gatePoints: 10
   perfectBonus: 5
   maxChain: 5
@@ -114,3 +206,12 @@ MonoBehaviour:
   landingSound: {fileID: 8300000, guid: 529020c10b4b7c541aed8364ef9bea1d, type: 3}
   clearSound: {fileID: 8300000, guid: 7e8e4bb119464794c92bcd0051a1120e, type: 3}
   failSound: {fileID: 8300000, guid: d7478b8adbd0d1a4c9bf873df330276d, type: 3}
+  powerSound: {fileID: 8300000, guid: dca77aedda610054a8fc97cd4025fb4c, type: 3}
+  winSound: {fileID: 8300000, guid: 23dc0589284144c45859c2aa74ee1653, type: 3}
+  fragmentDuration: 0.57
+  fragmentSpeed: 5.75
+  impactHold: 0.042
+  hitVolume: 0.74
+  crunch: {fileID: 8300000, guid: da616446bfb33c142986b22a25f07ab7, type: 3}
+  splinter: {fileID: 8300000, guid: f67661a6a962d404db71ccaf7e0285dc, type: 3}
+  surge: {fileID: 8300000, guid: 09f675520d89b2c40ae1e6eda539ca67, type: 3}

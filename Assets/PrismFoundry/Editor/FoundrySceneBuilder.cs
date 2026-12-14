@@ -44,6 +44,18 @@ namespace PrismFoundry.Editor
 
             FoundryTuning tuning = CreateTuning();
             tuning.shapes = GateGeometry.CreateSet();
+            tuning.crunch = FoundryArt.Sound("Ceramic Rupture", .4f, (t,n) =>
+                ImpactBass(t) + .35f*n*Mathf.Exp(-44*t) + Chips(t,n,810f,.14f));
+            tuning.splinter = FoundryArt.Sound("Ice Cascade", .52f, (t,n) =>
+                ImpactBass(t)*.72f + Chips(t,n,1710f,.23f) + Chips(t,n,2680f,.17f));
+            tuning.surge = FoundryArt.Sound("Vortex Break", .41f, (t,n) =>
+                ImpactBass(t) + .27f*FoundryArt.Sine(626*t/(1+9*t))*Mathf.Exp(-12*t) +
+                Chips(t,n,1230f,.16f));
+            tuning.powerSound = FoundryArt.Sound("Power Pulse", .5f, (t,n) =>
+                (.28f * FoundryArt.Sine(355f*t + 850f*t*t) + .18f * FoundryArt.Sine(527f*t + 1170f*t*t))*Mathf.Exp(-7f*t));
+            tuning.winSound = FoundryArt.Sound("World Clear", 1.4f, (t,n) =>
+                Chime(t,0,523.25f) + Chime(t,.115f,659.25f) + Chime(t,.23f,784f) +
+                Chime(t,.38f,1046.5f) + Chime(t,.52f,1568f)*.6f);
             EditorUtility.SetDirty(tuning);
             panel = FoundryArt.Panel(false);
             cap = FoundryArt.Panel(true);
@@ -87,6 +99,23 @@ namespace PrismFoundry.Editor
             return tuning;
         }
 
+        private static float ImpactBass(float t) =>
+            .71f * FoundryArt.Sine(63*t + 1.75f*(1-Mathf.Exp(-78*t))) * Mathf.Exp(-21*t);
+
+        private static float Chips(float t, float noise, float frequency, float volume)
+        {
+            float signal = 0f;
+            for (int i = 0; i < 7; i++)
+            {
+                float age = t - i * (.009f + .0042f*i);
+                if (age < 0f) break;
+                float note = frequency * (1 + ((i*5)%7)*.117f);
+                signal += volume * (.56f*FoundryArt.Sine(note*age)*Mathf.Exp(-56*age) +
+                    noise*Mathf.Exp(-172*age)) * (1f - i*.105f);
+            }
+            return signal;
+        }
+
         private static float Chime(float time, float delay, float frequency)
         {
             float t = time - delay;
@@ -104,11 +133,12 @@ namespace PrismFoundry.Editor
             var cameraObject = new GameObject("Game Camera", typeof(Camera), typeof(AudioListener)) { tag = "MainCamera" };
             cameraObject.transform.SetParent(root, false);
             Camera camera = cameraObject.GetComponent<Camera>();
-            camera.fieldOfView = 44.45f;
+            camera.fieldOfView = FoundryStage.FieldOfView;
+            camera.allowHDR = false;
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = Ink;
-            camera.transform.localPosition = new Vector3(0f, 9f, -5.8f);
-            camera.transform.LookAt(Vector3.up * 1.58f);
+            camera.transform.localPosition = FoundryStage.CameraPosition;
+            camera.transform.localRotation = Quaternion.Euler(FoundryStage.CameraPitch, 0f, 0f);
 
             GameObject backdrop = GameObject.CreatePrimitive(PrimitiveType.Quad);
             backdrop.name = "Star Tunnel";
@@ -122,26 +152,21 @@ namespace PrismFoundry.Editor
 
             Material enamel = FoundryArt.Material("Fired Porcelain", Surface, Paper, .32f);
             Material keyCoat = FoundryArt.Material("Solar Glass", Surface, new Color32(255, 155, 67, 255), .62f, .16f);
-            Material light = FoundryArt.Material("Orbit Light", Surface, Mint, .5f, .38f);
-            MeshRenderer key = MeshObject("Falling Key", root, tuning.shapes[0].piece, keyCoat, Vector3.up * 3.27f);
-            Mesh ring = FoundryArt.Annulus("Orbit Inlay", 1.478f, 1.515f, -167f, 334f, 84);
+            MeshRenderer key = MeshObject("Falling Key", root, tuning.shapes[0].piece, keyCoat, Vector3.zero);
             MeshRenderer template = MeshObject("Portal", null, tuning.shapes[0].gate, enamel, Vector3.zero);
-            MeshObject("Inlay", template.transform, ring, light, Vector3.up * .005f);
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(template.gameObject, FoundryArt.Generated + "/Portal.prefab");
             Object.DestroyImmediate(template.gameObject);
 
-            MeshFilter[] gates = new MeshFilter[4];
-            MeshRenderer[] inlays = new MeshRenderer[gates.Length];
+            MeshFilter[] gates = new MeshFilter[5];
             for (int i = 0; i < gates.Length; i++)
             {
                 GameObject disk = (GameObject)PrefabUtility.InstantiatePrefab(prefab, root);
                 disk.name = "Portal " + (i + 1);
-                disk.transform.localPosition = Vector3.down * (i * 3.8f);
-                disk.transform.localScale = Vector3.one / (1f + i * .55f);
-                disk.transform.localRotation = Quaternion.Euler(0f, i == 0 ? 90f : 0f, 0f);
+                disk.transform.localPosition = Vector3.up * (FoundryStage.ContactHeight - FoundryStage.Spacing * (i + 1));
+                disk.transform.localScale = Vector3.one;
+                disk.transform.localRotation = Quaternion.Euler(0f, 38f + i * 57f, 0f);
                 gates[i] = disk.GetComponent<MeshFilter>();
                 gates[i].sharedMesh = tuning.shapes[i].gate;
-                inlays[i] = disk.transform.GetChild(0).GetComponent<MeshRenderer>();
                 PrefabUtility.RecordPrefabInstancePropertyModifications(gates[i]);
                 PrefabUtility.RecordPrefabInstancePropertyModifications(disk.transform);
             }
@@ -154,12 +179,10 @@ namespace PrismFoundry.Editor
                 ("sky", sky), ("sparks", sparks), ("speaker", audio));
             var serialized = new SerializedObject(stage);
             SerializedProperty plates = serialized.FindProperty("gates");
-            SerializedProperty trim = serialized.FindProperty("inlays");
-            plates.arraySize = trim.arraySize = gates.Length;
+            plates.arraySize = gates.Length;
             for (int i = 0; i < gates.Length; i++)
             {
                 plates.GetArrayElementAtIndex(i).objectReferenceValue = gates[i];
-                trim.GetArrayElementAtIndex(i).objectReferenceValue = inlays[i];
             }
             serialized.ApplyModifiedPropertiesWithoutUndo();
             return stage;
@@ -188,7 +211,18 @@ namespace PrismFoundry.Editor
             var size = sparks.sizeOverLifetime;
             size.enabled = true;
             size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0f, 1f, 1f, 0f));
-            sparks.GetComponent<ParticleSystemRenderer>().sharedMaterial = FoundryArt.Material("Crystal Spark", "Prism Foundry/Spark", Color.white);
+            var renderer = sparks.GetComponent<ParticleSystemRenderer>();
+            var cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            renderer.renderMode = ParticleSystemRenderMode.Mesh;
+            renderer.mesh = cube.GetComponent<MeshFilter>().sharedMesh;
+            Object.DestroyImmediate(cube);
+            renderer.sharedMaterial = FoundryArt.Material("Crystal Spark", "Prism Foundry/Spark", Color.white);
+            var spin = sparks.rotationOverLifetime;
+            spin.enabled = true;
+            spin.separateAxes = true;
+            spin.x = 5f;
+            spin.y = -8f;
+            spin.z = 3f;
             return sparks;
         }
 
@@ -216,9 +250,9 @@ namespace PrismFoundry.Editor
             progress.rectTransform.anchorMax = Vector2.up;
             progress.rectTransform.offsetMin = progress.rectTransform.offsetMax = Vector2.zero;
             Text score = Label("Score", safe, "0", 116, Paper, FontStyle.Bold, TextAnchor.MiddleCenter,
-                Top, new Vector2(0, -234), new Vector2(640, 148));
+                Top, new Vector2(0, -215), new Vector2(640, 148));
             Text best = Label("Best", header, "BEST  0", 32, Mist, FontStyle.Bold, TextAnchor.MiddleLeft,
-                Center, new Vector2(-329, 12), new Vector2(267, 67));
+                Center, new Vector2(-329, 31), new Vector2(267, 67));
             Button sound = Action("Sound", header, Center, new Vector2(294, 8), new Vector2(117, 102), Slate, game.ToggleSound);
             Label("Sound Label", sound.transform, "SOUND", 19, Mist, FontStyle.Bold, TextAnchor.MiddleCenter, Center, new Vector2(0, 18), new Vector2(101, 32));
             Text soundLabel = Label("Sound State", sound.transform, "ON", 27, Paper, FontStyle.Bold, TextAnchor.MiddleCenter, Center, new Vector2(0, -13), new Vector2(101, 37));
@@ -227,16 +261,11 @@ namespace PrismFoundry.Editor
             Plate("Pause Bar Right", pause.transform, Center, new Vector2(9, 0), new Vector2(9, 35), Paper, null);
             pause.gameObject.SetActive(false);
 
-            RectTransform controls = Box("Turn Controls", safe, Bottom, new Vector2(0, 161), new Vector2(932, 180));
-            Button left = Action("Turn Left", controls, Center, new Vector2(-349, 0), new Vector2(212, 152), Slate, game.TurnLeft);
-            Button right = Action("Turn Right", controls, Center, new Vector2(349, 0), new Vector2(212, 152), Slate, game.TurnRight);
-            DrawTurn(left.transform, -1);
-            DrawTurn(right.transform, 1);
-            controls.gameObject.SetActive(false);
+            Plate("Hint Shade",safe,Bottom,new Vector2(0,311),new Vector2(627,66),new Color32(11,15,47,235),panel);
             Text guidance = Label("Guidance", safe, "", 30, Mist, FontStyle.Bold, TextAnchor.MiddleCenter,
-                Bottom, new Vector2(0, 67), new Vector2(824, 51));
+                Bottom, new Vector2(0, 311), new Vector2(824, 51));
 
-            RectTransform feedback = Box("Score Feedback", safe, Top, new Vector2(0, -364), new Vector2(880, 100));
+            RectTransform feedback = Box("Score Feedback", safe, Top, new Vector2(0, -318), new Vector2(880, 100));
             CanvasGroup toastGroup = feedback.gameObject.AddComponent<CanvasGroup>();
             toastGroup.alpha = 0f;
             toastGroup.blocksRaycasts = false;
@@ -245,28 +274,82 @@ namespace PrismFoundry.Editor
             shadow.effectColor = Ink;
             shadow.effectDistance = new Vector2(0f, -4f);
 
-            Image card = Plate("Run Card", safe, Bottom, new Vector2(0, 199), new Vector2(820, 299), new Color32(36, 40, 91, 246), panel);
+            CreateDeck(safe, game);
+            var hintShadow = guidance.gameObject.AddComponent<Shadow>();
+            hintShadow.effectDistance = new Vector2(0,-3);
+            hintShadow.effectColor = new Color(0f,0f,0f,.95f);
+            Image card = Plate("Run Card", safe, Bottom, new Vector2(0, 211), new Vector2(944, 356), new Color32(19, 24, 57, 248), panel);
             CanvasGroup overlay = card.gameObject.AddComponent<CanvasGroup>();
-            Text title = Label("Run Title", card.transform, "Prism Drift", 63, Paper, FontStyle.Bold, TextAnchor.MiddleCenter, Center, new Vector2(0, 91), new Vector2(756, 72));
-            Text body = Label("Run Instructions", card.transform, "Rotate the disc to fit the falling shape.", 31, Mist, FontStyle.Normal, TextAnchor.MiddleCenter, Center, new Vector2(0, 18), new Vector2(746, 104));
-            Button primary = Action("Play or Resume", card.transform, Center, new Vector2(0, -91), new Vector2(630, 88), Mint, game.PrimaryAction);
-            Text primaryLabel = Label("Action Label", primary.transform, "PLAY", 36, Ink, FontStyle.Bold, TextAnchor.MiddleCenter, Center, Vector2.zero, new Vector2(610, 67));
+            Text title = Label("Run Title", card.transform, "Puzzle Drift", 63, Paper, FontStyle.Bold, TextAnchor.MiddleCenter, Center, new Vector2(0, 109), new Vector2(840, 72));
+            Text body = Label("Run Instructions", card.transform, "Drag left or right to spin the block.", 31, Mist, FontStyle.Normal, TextAnchor.MiddleCenter, Center, new Vector2(0, 23), new Vector2(870, 104));
+            Button primary = Action("Play or Resume", card.transform, Center, new Vector2(142, -89), new Vector2(552, 111), Mint, game.PrimaryAction);
+            Text primaryLabel = Label("Action Label", primary.transform, "PLAY", 36, Ink, FontStyle.Bold, TextAnchor.MiddleCenter, Center, Vector2.zero, new Vector2(535, 67));
 
+            var levels = Action("Levels",card.transform,Center,new Vector2(-286,-89),new Vector2(262,111),Slate,game.OpenLevels);
+            Caption("Label",levels.transform,"LEVELS",32,Paper,Vector2.zero);
+            Stars(card.transform, "Rating", 860, 217);
+            CreateMap(safe,game);
             new GameObject("Event System", typeof(EventSystem), typeof(StandaloneInputModule));
             Wire(hud, ("safeArea", safe), ("score", score), ("best", best), ("guidance", guidance),
                 ("overlayTitle", title), ("overlayBody", body), ("actionLabel", primaryLabel), ("soundLabel", soundLabel),
-                ("level", level), ("progress", progress.rectTransform), ("controls", controls.gameObject), ("pauseButton", pause.gameObject), ("overlay", overlay), ("toastGroup", toastGroup), ("toast", toast));
+                ("level", level), ("progress", progress.rectTransform), ("pauseButton", pause.gameObject), ("overlay", overlay), ("toastGroup", toastGroup), ("toast", toast));
             return hud;
         }
 
-        private static void DrawTurn(Transform parent, int direction)
+        private static Text Caption(string name, Transform parent, string value, int size, Color tint, Vector2 pos)
         {
-            Plate("Arrow Shaft", parent, Center, new Vector2(-direction * 6f, 0), new Vector2(48, 9), Mint, null);
-            for (int side = -1; side <= 1; side += 2)
+            return Label(name,parent,value,size,tint,FontStyle.Bold,TextAnchor.MiddleCenter,Center,pos,new Vector2(212,70));
+        }
+
+        private static void Stars(Transform parent,string name,float y,float size)
+        {
+            RectTransform group=Box(name,parent,Center,new Vector2(0,y),new Vector2(4*size,size));
+            Sprite star=FoundryArt.Medal(3);
+            for(int i=0;i<3;i++)
+                Plate("Star "+i,group,Center,new Vector2((i-1)*size*1.17f,i==1?size*.14f:0),Vector2.one*size,Paper,star).type=Image.Type.Simple;
+        }
+
+        private static void CreateDeck(RectTransform safe, FoundryGame game)
+        {
+            var deck=Box("Powers",safe,Bottom,new Vector2(0,156),new Vector2(896,239));
+            string[] names={"Freeze","Align","Shield"};
+            UnityAction[] actions={game.Freeze,game.AutoAlign,game.Shield};
+            for(int i=0;i<3;i++)
             {
-                Image stroke = Plate("Arrow Head", parent, Center, new Vector2(direction * 10f, side * 10f), new Vector2(29, 9), Mint, null);
-                stroke.rectTransform.localRotation = Quaternion.Euler(0, 0, -direction * side * 41f);
+                var button=Action(names[i],deck,Center,new Vector2((i-1)*283,13),Vector2.one*164,Color.white,actions[i]);
+                button.image.sprite=FoundryArt.Medal(i);
+                button.image.type=Image.Type.Simple;
+                var label=Caption("State",button.transform,names[i].ToUpperInvariant(),29,Paper,new Vector2(0,-105));
+                label.gameObject.AddComponent<Shadow>().effectDistance=new Vector2(0,-3);
             }
+            deck.gameObject.SetActive(false);
+            var line=Plate("Deadline",safe,Bottom,new Vector2(0,262),new Vector2(448,12),new Color32(255,96,125,255),null);
+            line.rectTransform.localScale=new Vector3(0,1,1);
+            var count=Label("Count",safe,"0 / 5",30,Mint,FontStyle.Bold,TextAnchor.MiddleLeft,Top,new Vector2(-329,-140),new Vector2(267,44));
+            count.raycastTarget=false;
+        }
+
+        private static void CreateMap(RectTransform safe, FoundryGame game)
+        {
+            var map=Plate("Worlds",safe,Bottom,new Vector2(0,365),new Vector2(966,620),new Color32(20,24,58,247),panel).rectTransform;
+            Caption("World",map,"",30,Mint,new Vector2(0,248));
+            Caption("Name",map,"",62,Paper,new Vector2(0,167));
+            for(int i=0;i<2;i++)
+            {
+                var button=Action(i==0?"Previous":"Next",map,Center,new Vector2(i==0?-383:383,189),Vector2.one*115,Slate,null);
+                UnityEventTools.AddIntPersistentListener(button.onClick,game.ChangePage,i==0?-1:1);
+                Caption("Arrow",button.transform,i==0?"<":">",53,Mint,Vector2.zero);
+            }
+            for(int i=0;i<FoundryJourney.PerWorld;i++)
+            {
+                var slot=Action("Level "+i,map,Center,new Vector2((i-2)*180,-21),new Vector2(164,174),Slate,null);
+                Caption("Number",slot.transform,"",53,Paper,new Vector2(0,24));
+                Stars(slot.transform,"Rating",-43,37);
+            }
+            Caption("Help",map,"",28,Mist,new Vector2(0,-153));
+            var back=Action("Back",map,Center,new Vector2(0,-233),new Vector2(306,85),Mint,game.CloseLevels);
+            Caption("Label",back.transform,"BACK",32,Ink,Vector2.zero);
+            map.gameObject.SetActive(false);
         }
 
         private static RectTransform Box(string name, Transform parent, Vector2 anchor, Vector2 position, Vector2 size)
@@ -317,7 +400,7 @@ namespace PrismFoundry.Editor
             colors.pressedColor = new Color(.7f, .82f, .86f);
             colors.fadeDuration = .08f;
             button.colors = colors;
-            UnityEventTools.AddPersistentListener(button.onClick, callback);
+            if (callback != null) UnityEventTools.AddPersistentListener(button.onClick, callback);
             return button;
         }
 

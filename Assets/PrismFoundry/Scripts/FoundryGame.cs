@@ -4,8 +4,7 @@ namespace PrismFoundry
 {
     public sealed class FoundryGame : MonoBehaviour
     {
-        private enum Phase { Uninitialized, Intro, Falling, Passing, Miss, Results }
-        private const string BestKey = "PrismFoundry.Gates.Best";
+        private enum Phase { Uninitialized, Intro, Rising, Blocked, Passing, Miss, Results, Celebrating, Cleared, Choosing }
         private const string MuteKey = "PrismFoundry.Muted";
 
         [SerializeField] private FoundryTuning tuning;
@@ -13,25 +12,29 @@ namespace PrismFoundry
         [SerializeField] private FoundryHud hud;
 
         private FoundryBoard board;
+        private FoundryCut cut;
         private Phase phase;
         private bool paused;
         private bool muted;
         private int score;
-        private int best;
-        private int startingBest;
+        private int level, goal, perfects;
+        private int page;
+        private Phase beforeMap;
+        private bool freezeUsed, alignUsed, shieldUsed, shieldArmed, assisted;
+        private float frozen, snapTime, snapFrom, snapDelta;
+        private int rating;
+        private const float SnapDuration = .18f;
         private int passed;
         private int chain;
-        private int turns;
-        private int offset;
         private float angle;
-        private float initialAngle;
-        private float turnTime;
-        private float turnDuration;
+        private float keyboardSpeed;
         private float dropDuration;
-        private float startHeight;
         private float elapsed;
+        private bool aligned;
         private int finger = -1;
-        private Vector2 origin;
+        private float lastX;
+
+        private bool CanRotate => !cut.Busy && !paused && (phase == Phase.Rising || phase == Phase.Blocked);
 
         private void Awake()
         {
@@ -42,85 +45,188 @@ namespace PrismFoundry
             if (error != null)
             {
                 enabled = false;
-                Debug.LogError($"Prism Drift cannot start. {error} Reopen the scene via Prism Foundry/Open Game Scene.", this);
+                Debug.LogError($"Puzzle Drift cannot start. {error} Reopen the scene via Prism Foundry/Open Game Scene.", this);
                 return;
             }
             Application.targetFrameRate = 60;
             board = new FoundryBoard(tuning);
-            best = PlayerPrefs.GetInt(BestKey, 0);
+            cut = hud.CreateMenu(this);
             muted = PlayerPrefs.GetInt(MuteKey, 0) != 0;
             stage.SetMuted(muted);
             hud.SetSound(muted);
-            ResetRun();
+            ShowHome();
+        }
+
+        private void ShowHome()
+        {
+            paused = false;
+            level = FoundryJourney.Unlocked;
             phase = Phase.Intro;
-            UpdatePreview();
-            hud.ShowIntro();
+            stage.Preview(-1);
+            hud.ShowIntro(level);
+        }
+
+        public void ReturnHome()
+        {
+            if (cut.Busy || phase == Phase.Choosing || (!paused && phase != Phase.Results && phase != Phase.Cleared)) return;
+            ShowHome();
+        }
+
+        private void EnterLevel(int number)
+        {
+            finger = -1;
+            cut.Play(hud.Home.GlassEnabled, () =>
+            {
+                level = number;
+                ResetRun();
+                hud.ShowRun();
+            }, () => stage.Play(tuning.powerSound, .58f, 1.65f),
+               () => stage.Play(tuning.splinter, .87f));
         }
 
         private void ResetRun()
         {
             paused = false;
             finger = -1;
-            score = passed = chain = 0;
-            startingBest = best;
+            score = passed = chain = perfects = 0;
+            freezeUsed = alignUsed = shieldUsed = shieldArmed = assisted = false;
+            snapTime = frozen = 0f;
+            board.StartLevel(level);
+            goal = tuning.Goal(level);
+            stage.SetLevel(level, goal);
             stage.ResetRun(board);
-            hud.ResetScore(best);
-            BeginDrop();
+            hud.ResetScore(FoundryJourney.Best(level));
+            hud.SetLevel(level, goal);
+            angle = 0f;
+            keyboardSpeed = 0f;
+            stage.RotatePiece(angle);
+            BeginGate();
         }
 
-        private void BeginDrop()
+        private void BeginGate(float timeInMotion = 0f)
         {
-            phase = Phase.Falling;
-            elapsed = turnTime = turnDuration = 0f;
-            offset = stage.Current.offset;
-            angle = offset * 90f;
-            turns = 0;
-            startHeight = FoundryStage.StartHeight;
-            dropDuration = tuning.Duration(passed);
-            if (passed % tuning.gatesPerLevel == 0)
-                hud.ShowProgress(passed, tuning.gatesPerLevel);
-            UpdateHint();
-        }
-
-        private void UpdatePreview()
-        {
-            // Start the first fall from the visible preview pose, even mid-bob.
-            startHeight = FoundryStage.StartHeight - .32f + .075f * Mathf.Sin(elapsed * 2f);
-            stage.PlaceKey(startHeight, 1f);
+            phase = Phase.Rising;
+            elapsed = timeInMotion;
+            dropDuration = tuning.Duration(level, passed);
+            stage.Rise(elapsed / dropDuration);
+            assisted = false;
+            stage.SetCharge(chain, shieldArmed, false);
+            RefreshTools();
+            UpdateAlignment(true);
         }
 
         public void PrimaryAction()
         {
+            if (cut.Busy || phase == Phase.Choosing || hud.Home.SettingsOpen) return;
             if (paused)
-                paused = false;
-            else if (phase == Phase.Intro)
             {
-                elapsed = 0f;
-                phase = Phase.Falling;
+                paused = false;
+                hud.ShowRun();
             }
-            else if (phase == Phase.Results)
-                ResetRun();
-            else
-                return;
-            hud.ShowRun();
+            else if (phase == Phase.Intro || phase == Phase.Results) EnterLevel(level);
+            else if (phase == Phase.Cleared)
+            {
+                if (level == FoundryJourney.Last) { OpenLevels(); return; }
+                EnterLevel(level + 1);
+            }
+        }
+
+        public void OpenLevels()
+        {
+            if (cut.Busy || hud.Home.SettingsOpen || phase == Phase.Choosing) return;
+            if (!paused && phase != Phase.Intro && phase != Phase.Cleared && phase != Phase.Results) return;
+            beforeMap = phase;
+            phase = Phase.Choosing;
+            page = FoundryJourney.World(level);
+            ShowPage();
+        }
+
+        public void ChangePage(int direction)
+        {
+            if (cut.Busy || phase != Phase.Choosing) return;
+            page = Mathf.Clamp(page + direction, 0, FoundryJourney.WorldCount - 1);
+            ShowPage();
+        }
+
+        private void ShowPage()
+        {
+            stage.Preview(page);
+            hud.ShowMap(page);
+        }
+
+        public void SelectLevel(int slot)
+        {
+            int selected = page * FoundryJourney.PerWorld + slot + 1;
+            if (cut.Busy || phase != Phase.Choosing || slot < 0 || slot >= FoundryJourney.PerWorld ||
+                selected > FoundryJourney.Unlocked) return;
+            EnterLevel(selected);
+        }
+
+        public void CloseLevels()
+        {
+            if (cut.Busy || phase != Phase.Choosing) return;
+            if (beforeMap == Phase.Intro) { ShowHome(); return; }
+            stage.ClosePreview(paused || beforeMap == Phase.Results);
+            if (paused) stage.SetCharge(chain, shieldArmed, frozen > 0f);
+            phase = beforeMap;
+            hud.CloseMap();
+        }
+
+        private void RefreshTools() => hud.SetTools(freezeUsed, alignUsed, shieldUsed, frozen, shieldArmed);
+
+        public void Freeze()
+        {
+            if (!CanRotate || freezeUsed || assisted) return;
+            freezeUsed = true;
+            frozen = tuning.freezeSeconds;
+            stage.SetCharge(chain, shieldArmed, true);
+            stage.Power(0);
+            RefreshTools();
+        }
+
+        public void AutoAlign()
+        {
+            if (!CanRotate || alignUsed || assisted || aligned) return;
+            alignUsed = true;
+            Assist(1);
+        }
+
+        public void Shield()
+        {
+            if (!CanRotate || shieldUsed) return;
+            shieldUsed = shieldArmed = true;
+            stage.Power(2);
+            stage.SetCharge(chain, true, frozen > 0f);
+            RefreshTools();
+        }
+
+        private void Assist(int tool)
+        {
+            assisted = true;
+            frozen = 0f;
+            snapTime = SnapDuration;
+            snapFrom = angle;
+            snapDelta = stage.Current.shape.AngleError(angle, stage.Current.gateAngle);
+            stage.SetCharge(chain, shieldArmed, false);
+            stage.Power(tool);
+            RefreshTools();
+            hud.ShowHint(tool == 1 ? "AUTO ALIGN" : "SHIELD SAVE", true);
         }
 
         public void TogglePause()
         {
-            if (phase != Phase.Falling && phase != Phase.Passing) return;
-            if (paused)
-            {
-                PrimaryAction();
-                return;
-            }
+            if (cut.Busy || phase == Phase.Choosing) return;
+            if (paused) { PrimaryAction(); return; }
+            if (!CanRotate && phase != Phase.Passing) return;
             paused = true;
             finger = -1;
+            keyboardSpeed = 0f;
             hud.ShowPause();
         }
 
         public void ToggleSound()
         {
-            if (phase == Phase.Uninitialized) return;
+            if (phase == Phase.Uninitialized || cut.Busy) return;
             muted = !muted;
             stage.SetMuted(muted);
             hud.SetSound(muted);
@@ -128,35 +234,23 @@ namespace PrismFoundry
             PlayerPrefs.Save();
         }
 
-        public void TurnLeft() => Turn(-1);
-        public void TurnRight() => Turn(1);
-
-        private void Turn(int direction)
+        private void Rotate(float degrees)
         {
-            if (paused || phase != Phase.Falling || elapsed >= dropDuration) return;
-            float target = (offset + direction) * 90f;
-            if (Mathf.Abs(target - angle) > 181f) return;
-            offset += direction;
-            turns++;
-            initialAngle = angle;
-            turnTime = 0f;
-            turnDuration = Mathf.Max(tuning.minimumTurnTime, Mathf.Abs(target - angle) / tuning.turnDegreesPerSecond);
-            stage.Play(tuning.turnSound, .75f, direction > 0 ? 1.07f : .98f);
-            stage.ShowFit(false);
-            hud.ShowHint(string.Empty, false);
+            if (!CanRotate || assisted || degrees == 0f) return;
+            angle = Mathf.Repeat(angle + degrees, 360f);
+            stage.RotatePiece(angle);
+            UpdateAlignment(false);
         }
 
-        private void UpdateHint()
+        private void UpdateAlignment(bool newGate)
         {
-            bool fits = stage.Current.shape.Fits(offset);
+            var drop = stage.Current;
+            bool fits = Mathf.Abs(drop.shape.AngleError(angle, drop.gateAngle)) <= tuning.fitTolerance;
+            if (!newGate && fits == aligned) return;
+            aligned = fits;
             stage.ShowFit(fits);
-            if (fits)
-                hud.ShowHint("ALIGNED", true);
-            else if (passed == 0)
-                hud.ShowHint(stage.Current.shape.Fits(offset - 1) ? "TURN LEFT TO FIT" :
-                    stage.Current.shape.Fits(offset + 1) ? "TURN RIGHT TO FIT" : "ROTATE THE OPENING", false);
-            else
-                hud.ShowHint(string.Empty, false);
+            if (fits && !newGate) stage.Play(tuning.turnSound, .5f);
+            hud.ShowHint(fits ? "ALIGNED" : passed == 0 ? "DRAG LEFT OR RIGHT TO ROTATE" : string.Empty, fits);
         }
 
         private void OnApplicationPause(bool suspend)
@@ -168,103 +262,150 @@ namespace PrismFoundry
 
         private void Update()
         {
-            ReadControls();
             float dt = Mathf.Min(Time.unscaledDeltaTime, .06f);
+            if (cut.Busy) return;
+            ReadControls(dt);
             hud.Tick(dt);
-            if (!paused) Step(dt);
+            if (!cut.Busy && phase != Phase.Intro) Step(dt);
         }
 
         private void Step(float dt)
         {
-            elapsed += dt;
+            if (paused && phase != Phase.Choosing) return;
             stage.Tick(dt);
+            if (phase == Phase.Intro || phase == Phase.Results || phase == Phase.Choosing || phase == Phase.Cleared) return;
+            if (snapTime > 0f)
+            {
+                snapTime = Mathf.Max(0f, snapTime - dt);
+                angle = Mathf.Repeat(snapFrom + snapDelta * Mathf.SmoothStep(0f, 1f, 1f - snapTime / SnapDuration), 360f);
+                stage.RotatePiece(angle);
+                if (snapTime <= 0f) UpdateAlignment(false);
+                return;
+            }
+            if (frozen > 0f)
+            {
+                int previousSecond = Mathf.CeilToInt(frozen);
+                frozen = Mathf.Max(0f, frozen - dt);
+                if (Mathf.CeilToInt(frozen) != previousSecond) RefreshTools();
+                if (frozen <= 0f) stage.SetCharge(chain, shieldArmed, false);
+                if (phase != Phase.Blocked || !aligned) return;
+            }
+            elapsed += dt;
             switch (phase)
             {
-                case Phase.Intro:
-                    UpdatePreview();
+                case Phase.Rising:
+                    stage.Rise(Mathf.Clamp01(elapsed / dropDuration));
+                    if (elapsed < dropDuration) return;
+                    if (aligned)
+                        BeginPass(!assisted);
+                    else
+                    {
+                        phase = Phase.Blocked;
+                        elapsed = 0f;
+                        stage.Blocked();
+                        hud.ShowHint("ROTATE TO FIT", false);
+                    }
                     break;
-                case Phase.Falling:
-                    Fall(dt);
+                case Phase.Blocked:
+                    hud.SetDeadline(1f - elapsed / tuning.correctionSeconds);
+                    if (aligned)
+                        BeginPass(false);
+                    else if (elapsed >= tuning.correctionSeconds)
+                    {
+                        if (shieldArmed)
+                        {
+                            shieldArmed = false;
+                            Assist(2);
+                            return;
+                        }
+                        hud.SetDeadline(0f);
+                        phase = Phase.Miss;
+                        finger = -1;
+                        elapsed = 0f;
+                        hud.ShowHint(string.Empty, false);
+                        stage.Impact(false, 0);
+                    }
                     break;
                 case Phase.Passing:
-                    float progress = Mathf.Clamp01(elapsed / tuning.clearTime);
-                    stage.Pass(progress);
-                    if (progress >= 1f)
+                    float insertion = Mathf.Clamp01(elapsed / tuning.clearTime);
+                    float nextTime = Mathf.Min(elapsed, dropDuration * .5f);
+                    stage.Insert(insertion, angle, nextTime / dropDuration);
+                    if (elapsed >= tuning.clearTime + tuning.impactHold)
                     {
+                        stage.Impact(true, chain);
+                        if (passed == goal)
+                        {
+                            rating = FoundryJourney.Complete(level, score, perfects, goal);
+                            hud.SetBest(FoundryJourney.Best(level));
+                            hud.HideControls();
+                            stage.Celebrate();
+                            phase = Phase.Celebrating;
+                            finger = -1;
+                            elapsed = 0f;
+                            return;
+                        }
                         stage.Advance(board, passed);
-                        BeginDrop();
+                        BeginGate(nextTime);
+                    }
+                    break;
+                case Phase.Celebrating:
+                    if (elapsed >= .82f)
+                    {
+                        phase = Phase.Cleared;
+                        hud.ShowClear(level, rating, perfects, goal);
                     }
                     break;
                 case Phase.Miss:
                     float t = Mathf.Clamp01(elapsed / tuning.failTime);
-                    stage.Fail(t);
                     if (t >= 1f)
                     {
                         phase = Phase.Results;
-                        hud.ShowResults(score, best, best > startingBest);
+                        hud.ShowResults(level, passed, goal);
                         PlayerPrefs.Save();
                     }
                     break;
             }
         }
 
-        private void Fall(float dt)
+        private void BeginPass(bool perfect)
         {
-            if (turnTime < turnDuration)
-            {
-                turnTime = Mathf.Min(turnTime + dt, turnDuration);
-                float f = turnTime / turnDuration;
-                float ease = 1f + (f - 1f) * (f - 1f) * (1.8f * (f - 1f) + .8f);
-                angle = Mathf.LerpUnclamped(initialAngle, offset * 90f, ease);
-                stage.Rotate(angle);
-                if (turnTime >= turnDuration) UpdateHint();
-            }
-
-            float t = Mathf.Clamp01(elapsed / dropDuration);
-            float y = Mathf.Lerp(startHeight, .28f, t * (.74f + .26f * t));
-            stage.PlaceKey(y, passed == 0 ? 1f : Mathf.SmoothStep(.74f, 1f, elapsed * 8f));
-            // Honor the last input before contact, then judge the pose the player actually sees.
-            if (t < 1f || turnTime < turnDuration) return;
-
+            phase = Phase.Passing;
+            if (perfect) perfects++;
+            frozen = 0f;
+            hud.SetDeadline(0f);
             elapsed = 0f;
             hud.ShowHint(string.Empty, false);
-            bool success = stage.Current.shape.Fits(offset);
-            if (!success)
-            {
-                phase = Phase.Miss;
-                stage.Impact(false, 0);
-                return;
-            }
-            phase = Phase.Passing;
             passed++;
-            bool perfect = turns == stage.Current.shape.MinimumTurns(stage.Current.offset);
+            dropDuration = tuning.Duration(level, passed);
             chain = perfect ? Mathf.Min(chain + 1, tuning.maxChain) : 0;
             int gain = tuning.gatePoints + chain * tuning.perfectBonus;
             score += gain;
-            if (score > best)
-            {
-                best = score;
-                hud.SetBest(best);
-                PlayerPrefs.SetInt(BestKey, best);
-            }
-            hud.ShowProgress(passed, tuning.gatesPerLevel, completing: true);
+            hud.ShowProgress(passed, goal);
             hud.SetScore(score);
             hud.ShowGain(gain, chain, stage.Current.color);
-            stage.Impact(true, chain);
         }
 
-        private void ReadControls()
+        private void ReadControls(float dt)
         {
-            if (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return)) PrimaryAction();
-            if (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.P)) TogglePause();
-            if (Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.A)) TurnLeft();
-            if (Input.GetKeyDown(KeyCode.RightArrow) || Input.GetKeyDown(KeyCode.D)) TurnRight();
-            if (paused || phase != Phase.Falling)
+            if (phase == Phase.Intro)
             {
-                finger = -1;
+                if (Input.GetKeyDown(KeyCode.Escape)) hud.Home.ShowSettings(!hud.Home.SettingsOpen);
+                else if (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return)) PrimaryAction();
                 return;
             }
-
+            if (phase == Phase.Choosing)
+            {
+                if (Input.GetKeyDown(KeyCode.Escape)) CloseLevels();
+                return;
+            }
+            if (Input.GetKeyDown(KeyCode.Alpha1)) Freeze();
+            if (Input.GetKeyDown(KeyCode.Alpha2)) AutoAlign();
+            if (Input.GetKeyDown(KeyCode.Alpha3)) Shield();
+            if (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return)) PrimaryAction();
+            if (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.P)) TogglePause();
+            int axis = (Input.GetKey(KeyCode.RightArrow) || Input.GetKey(KeyCode.D) ? 1 : 0)
+                     - (Input.GetKey(KeyCode.LeftArrow) || Input.GetKey(KeyCode.A) ? 1 : 0);
+            if (!CanRotate && (paused || phase != Phase.Passing)) return;
             if (Input.touchCount > 0)
             {
                 for (int i = 0; i < Input.touchCount; i++)
@@ -277,35 +418,39 @@ namespace PrismFoundry
                         else MoveGesture(touch.position, touch.phase == TouchPhase.Ended);
                     }
                 }
-                return;
             }
-            // Recover if the OS consumed the final touch while switching windows.
-            if (finger >= 0) finger = -1;
-            if (Input.GetMouseButtonDown(0)) BeginGesture(-2, Input.mousePosition);
-            if (finger == -2) MoveGesture(Input.mousePosition, !Input.GetMouseButton(0));
+            else
+            {
+                if (finger >= 0) finger = -1;
+                if (Input.GetMouseButtonDown(0)) BeginGesture(-2, Input.mousePosition);
+                if (finger == -2) MoveGesture(Input.mousePosition, !Input.GetMouseButton(0));
+            }
+            KeyboardTurn(finger == -1 ? axis : 0, dt);
+        }
+
+        private void KeyboardTurn(int axis, float dt)
+        {
+            if (axis == 0 || !CanRotate) { keyboardSpeed = 0f; return; }
+            if (keyboardSpeed * axis <= 0f) keyboardSpeed = axis * tuning.keyboardStartSpeed;
+            Rotate(keyboardSpeed * dt);
+            keyboardSpeed = Mathf.Lerp(keyboardSpeed, axis * tuning.keyboardMaxSpeed,
+                1f - Mathf.Exp(-tuning.keyboardAcceleration * dt));
         }
 
         private void BeginGesture(int id, Vector2 point)
         {
-            if (finger != -1 || point.y < Screen.height * .21f || point.y > Screen.height * .8f) return;
+            if (finger != -1 || hud.OverButton(point)) return;
+            if (!CanRotate && phase != Phase.Passing) return;
             finger = id;
-            origin = point;
+            lastX = point.x;
         }
 
         private void MoveGesture(Vector2 point, bool ended)
         {
-            Vector2 delta = point - origin;
-            if (Mathf.Abs(delta.x) > Screen.width * .065f && Mathf.Abs(delta.x) > Mathf.Abs(delta.y))
-            {
-                Turn(delta.x > 0f ? 1 : -1);
-                finger = -1;
-            }
-            else if (ended)
-            {
-                if (delta.magnitude < Screen.width * .04f)
-                    Turn(point.x < Screen.width * .5f ? -1 : 1);
-                finger = -1;
-            }
+            float width = Mathf.Max(1f, Mathf.Min(Screen.width, Screen.height));
+            Rotate((point.x - lastX) * tuning.dragDegreesPerWidth / width);
+            lastX = point.x;
+            if (ended) finger = -1;
         }
     }
 }
